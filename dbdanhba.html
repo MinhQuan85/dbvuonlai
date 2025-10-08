@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Bạ Liên Hệ - Phường Vườn Lài</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .scrollable-content {
+            max-height: calc(100vh - 200px); /* Adjust based on header/footer size */
+            overflow-y: auto;
+        }
+        /* Custom scrollbar for aesthetics */
+        .scrollable-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollable-content::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 3px;
+        }
+        .scrollable-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="app" class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- HEADER -->
+        <header class="bg-white shadow-lg rounded-xl p-6 mb-8 sticky top-0 z-10">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800 text-center mb-2">
+                <span class="text-blue-600">DANH BẠ PHƯỜNG VƯỜN LÀI
+            </h1>
+            <p class="text-center text-gray-500 mb-6 text-sm sm:text-base">Thông tin liên lạc các phòng ban và cán bộ Phường Vườn Lài</p>
+
+            <!-- SEARCH BAR -->
+            <div class="relative">
+                <input type="text" id="search-input" placeholder="Tìm kiếm theo Tên, Chức vụ hoặc Đơn vị..."
+                       class="w-full p-3 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150"
+                       oninput="filterContacts()">
+                <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="bg-white p-4 sm:p-6 rounded-xl shadow-lg">
+
+            <!-- TAB NAVIGATION -->
+            <div id="tab-nav" class="flex flex-wrap gap-2 sm:gap-4 border-b border-gray-200 mb-6">
+                <!-- Tabs will be populated here by JS -->
+            </div>
+
+            <!-- CONTACT LIST -->
+            <div id="contact-list" class="space-y-4 scrollable-content">
+                <div id="loading-indicator" class="text-center text-gray-500 p-8">
+                    Đang tải dữ liệu danh bạ...
+                </div>
+            </div>
+
+            <!-- NO RESULTS MESSAGE -->
+            <div id="no-results" class="hidden text-center p-12 bg-gray-50 rounded-lg text-gray-600">
+                <svg class="w-12 h-12 mx-auto text-yellow-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <p class="font-semibold text-lg">Không tìm thấy kết quả.</p>
+                <p>Vui lòng thử tìm kiếm với từ khóa khác.</p>
+            </div>
+
+        </main>
+
+        <!-- FOOTER (Simple Disclaimer) -->
+        <footer class="mt-8 text-center text-gray-500 text-xs">
+            Dữ liệu được cập nhật từ nguồn Danh bạ Cơ quan Phường Vườn Lài.
+        </footer>
+
+    </div>
+
+    <script>
+        // --- 1. DATA PREPARATION ---
+        const rawData = [
+            // Ban Thường vụ Đảng ủy
+            { name: "LÂM HÙNG TẤN", title: "Bí thư Đảng ủy, Chủ tịch HĐND phường Vườn Lài", phone: "0909.633.968", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "NGUYỄN PHÚC HIỆP", title: "Phó Bí thư Thường trực Đảng ủy phường Vườn Lài", phone: "0937.100.076", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "HUỲNH VĂN TÂM", title: "Phó Bí thư Đảng ủy, Chủ tịch UBND phường Vườn Lài", phone: "0903.885.808", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "NGUYỄN THỊ THU HƯƠNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Trưởng ban Xây dựng Đảng, Trưởng ban VH-XH HĐND phường Vườn Lài", phone: "0909.263.701", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "NGÔ PHƯƠNG THANH", title: "Ủy viên Ban Thường vụ Đảng ủy, Chủ nhiệm Ủy ban Kiểm tra Đảng ủy, Trưởng ban KT-NS HĐND phường Vườn Lài", phone: "0909.356.856", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "TRẦN THỊ TUYẾT HỒNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Chủ tịch HĐND phường Vườn Lài", phone: "0988.890.637", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "LÊ THỊ THU HỒNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Chủ tịch Ủy ban MTTQVN phường Vườn Lài", phone: "0987.751.084", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "NGUYỄN DƯƠNG NHU", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Chủ tịch UBND phường Vườn Lài, Giám đốc Trung tâm Hành chính công", phone: "0903.624.143", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "NGUYỄN THẾ KHANG", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Chủ tịch UBND phường Vườn Lài", phone: "0908.894.080", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "MAI TRỌNG HẠNH", title: "Ủy viên Ban Thường vụ Đảng ủy, Trưởng Công an phường Vườn Lài", phone: "0908.872.778", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+            { name: "NGUYỄN ĐĂNG KHOA", title: "Ủy viên Ban Thường vụ Đảng ủy, Chỉ huy trưởng Ban Chỉ huy Quân sự phường Vườn Lài", phone: "0982.982.185", unit: "Ban Thường vụ Đảng ủy", category: "Ban Thường vụ" },
+
+            // Đảng ủy Phường - Ban Xây dựng Đảng
+            { name: "NGUYỄN THỊ THU HƯƠNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Bí thư Chi bộ, Trưởng ban", phone: "0909.263.701", unit: "Ban Xây dựng Đảng", category: "Đảng ủy Phường" },
+            { name: "NGUYỄN THỊ KIM CHI", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Bí thư Chi bộ, Phó Trưởng ban", phone: "0908.506.540", unit: "Ban Xây dựng Đảng", category: "Đảng ủy Phường" },
+            { name: "VÕ THÁI SƠN", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Trưởng ban", phone: "0982.377.575", unit: "Ban Xây dựng Đảng", category: "Đảng ủy Phường" },
+            { name: "ĐÀO QUANG DŨNG", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Trưởng ban, Trưởng Phòng Văn hóa - Xã hội", phone: "0972.757.777", unit: "Ban Xây dựng Đảng", category: "Đảng ủy Phường" },
+
+            // Đảng ủy Phường - Văn phòng Đảng ủy
+            { name: "VŨ THỊ NGỌC THỦY", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Chi bộ, Chánh Văn phòng", phone: "0903.978.697", unit: "Văn phòng Đảng ủy", category: "Đảng ủy Phường" },
+            { name: "NGUYỄN THỊ HỒNG ĐỨC", title: "Phó Bí thư Chi bộ, Phó Chánh Văn phòng", phone: "0886.776.878", unit: "Văn phòng Đảng ủy", category: "Đảng ủy Phường" },
+            { name: "NGUYỄN ANH KHOA", title: "Phó Chánh Văn phòng", phone: "0903.020.924", unit: "Văn phòng Đảng ủy", category: "Đảng ủy Phường" },
+
+            // Đảng ủy Phường - Ủy Ban Kiểm tra Đảng ủy
+            { name: "NGÔ PHƯƠNG THANH", title: "Ủy viên Ban Thường vụ Đảng ủy, Bí thư Chi bộ, Chủ nhiệm", phone: "0909.356.856", unit: "Ủy Ban Kiểm tra Đảng ủy", category: "Đảng ủy Phường" },
+            { name: "LÊ TRỌNG HIẾU", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Bí thư Chi bộ, Phó Chủ nhiệm Thường trực", phone: "0918.466.732", unit: "Ủy Ban Kiểm tra Đảng ủy", category: "Đảng ủy Phường" },
+            { name: "NGUYỄN THỊ THU VÂN", title: "Phó Chủ nhiệm", phone: "0908.988.143", unit: "Ủy Ban Kiểm tra Đảng ủy", category: "Đảng ủy Phường" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - Thường Trực UBND Phường
+            { name: "HUỲNH VĂN TÂM", title: "Phó Bí thư Đảng ủy, Chủ tịch UBND phường Vườn Lài", phone: "0903.885.808", unit: "Thường Trực UBND Phường", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN DƯƠNG NHU", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Chủ tịch UBND phường Vườn Lài, Giám đốc Trung tâm Hành chính công", phone: "0903.624.143", unit: "Thường Trực UBND Phường", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN THẾ KHANG", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Chủ tịch UBND phường Vườn Lài", phone: "0908.894.080", unit: "Thường Trực UBND Phường", category: "Hành chính sự nghiệp" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - HĐND Phường
+            { name: "LÂM HÙNG TẤN", title: "Bí thư Đảng ủy, Chủ tịch Hội đồng nhân dân", phone: "0909.633.968", unit: "Hội đồng nhân dân Phường", category: "Hành chính sự nghiệp" },
+            { name: "TRẦN THỊ TUYẾT HỒNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Chủ tịch Hội đồng nhân dân", phone: "0988.890.637", unit: "Hội đồng nhân dân Phường", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN THỊ THU HƯƠNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Trưởng Ban Văn hóa - Xã hội", phone: "0909.263.701", unit: "Hội đồng nhân dân Phường", category: "Hành chính sự nghiệp" },
+            { name: "NGÔ PHƯƠNG THANH", title: "Ủy viên Ban Thường vụ Đảng ủy, Trưởng Ban Kinh tế - Ngân sách", phone: "0909.356.856", unit: "Hội đồng nhân dân Phường", category: "Hành chính sự nghiệp" },
+            { name: "BÙI HỮU NGHĨA", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Trưởng ban Ban Văn hóa - Xã hội", phone: "0903.031.393", unit: "Hội đồng nhân dân Phường", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN NGỌC HẠNH", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Trưởng ban Ban Kinh tế - Ngân sách", phone: "0908.288.804", unit: "Hội đồng nhân dân Phường", category: "Hành chính sự nghiệp" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - Văn phòng HĐND-UBND
+            { name: "LÊ THANH NAM", title: "Phó Bí thư Chi bộ, Phó Chánh văn phòng", phone: "0979.975.353", unit: "Văn phòng HĐND - UBND", category: "Hành chính sự nghiệp" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - Trung tâm Hành chính công
+            { name: "NGUYỄN DƯƠNG NHU", title: "Ủy viên Ban Thường vụ Đảng ủy, Bí thư Chi bộ, Giám đốc Trung tâm", phone: "0903.624.143", unit: "Trung tâm Hành chính công", category: "Hành chính sự nghiệp" },
+            { name: "HOÀNG QUỐC TÂM", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Bí thư Chi bộ, Phó Giám đốc Trung tâm", phone: "0903.660.779", unit: "Trung tâm Hành chính công", category: "Hành chính sự nghiệp" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - Phòng Văn hóa - Xã hội
+            { name: "ĐÀO QUANG DŨNG", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Chi bộ, Trưởng phòng", phone: "0972.757.777", unit: "Phòng Văn hóa - Xã hội", category: "Hành chính sự nghiệp" },
+            { name: "HÀ THỊ KIM", title: "Phó Bí thư Chi bộ, Phó Trưởng phòng", phone: "0907.475.757", unit: "Phòng Văn hóa - Xã hội", category: "Hành chính sự nghiệp" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - Phòng Kinh tế, Hạ tầng và Đô thị
+            { name: "HỒ VŨ", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Chi bộ, Trưởng phòng", phone: "0903.070.525", unit: "Phòng Kinh tế, Hạ tầng và Đô thị", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN XUÂN PHÚC", title: "Phó Bí thư Chi bộ, Phó Trưởng phòng", phone: "0989.822.224", unit: "Phòng Kinh tế, Hạ tầng và Đô thị", category: "Hành chính sự nghiệp" },
+
+            // KHỐI HÀNH CHÍNH SỰ NGHIỆP - Các Đơn vị Ngoại Phường
+            { name: "TRÀ ĐỨC AN", title: "Bí thư Chi bộ, Giám đốc", phone: "0944.536.116", unit: "BAN QLDA ĐẦU TƯ XÂY DỰNG KHU VỰC QUẬN 10", category: "Hành chính sự nghiệp" },
+            { name: "HUỲNH NGỌC DANH", title: "Phó Bí thư Chi bộ, Phó Giám đốc", phone: "0903.616.197", unit: "BAN QLDA ĐẦU TƯ XÂY DỰNG KHU VỰC QUẬN 10", category: "Hành chính sự nghiệp" },
+            { name: "LÊ THANH PHONG", title: "Bí thư Đảng ủy, Chủ tịch Hội đồng trường", phone: "0834.767.181", unit: "TRƯỜNG CAO ĐẲNG SƯ PHẠM TRUNG ƯƠNG TP.HCM", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN NGUYÊN BÌNH", title: "Phó Bí thư Đảng ủy, Hiệu trưởng", phone: "0903.126.348", unit: "TRƯỜNG CAO ĐẲNG SƯ PHẠM TRUNG ƯƠNG TP.HCM", category: "Hành chính sự nghiệp" },
+            { name: "TRẦN VĂN TÚ", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Chi bộ, Hiệu trưởng", phone: "0903.163.004", unit: "TRƯỜNG CAO ĐẲNG KINH TẾ TP.HCM", category: "Hành chính sự nghiệp" },
+            { name: "PHẠM HÙNG DŨNG", title: "Phó Bí thư Đảng ủy, Phó Hiệu trưởng", phone: "0918.286.424", unit: "TRƯỜNG CAO ĐẲNG KINH TẾ TP.HCM", category: "Hành chính sự nghiệp" },
+            { name: "VÕ THỊ KHÁNH VÂN", title: "Đảng ủy viên, Phó Hiệu trưởng", phone: "0908.292.751", unit: "TRƯỜNG CAO ĐẲNG KINH TẾ TP.HCM", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN ĐẶNG AN LONG", title: "Đảng ủy viên, Phó Hiệu trưởng", phone: "0918.341.301", unit: "TRƯỜNG CAO ĐẲNG KINH TẾ TP.HCM", category: "Hành chính sự nghiệp" },
+            { name: "NGÔ NGỌC QUANG MINH", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Đảng ủy, Phó Giám đốc", phone: "0903.939.689", unit: "BỆNH VIỆN NHI ĐỒNG 1", category: "Hành chính sự nghiệp" },
+            { name: "PHẠM ĐÌNH NGUYÊN", title: "Phó Bí thư Đảng ủy, Phó Giám đốc", phone: "0908.681.979", unit: "BỆNH VIỆN NHI ĐỒNG 1", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN THỊ THANH HƯƠNG", title: "Đảng ủy viên, Phó Giám đốc", phone: "0918.120.637", unit: "BỆNH VIỆN NHI ĐỒNG 1", category: "Hành chính sự nghiệp" },
+            { name: "CAO VĂN NGỌ", title: "Bí thư Chi bộ, Đội trưởng", phone: "0903.155.128", unit: "ĐỘI THANH TRA ĐỊA BÀN QUẬN 10", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN THỊ NHẪN", title: "Phó Bí thư Chi bộ, Chuyên viên", phone: "0932.190.580", unit: "ĐỘI THANH TRA ĐỊA BÀN QUẬN 10", category: "Hành chính sự nghiệp" },
+            { name: "PHAN THỊ CẨM NGỌC", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Chi bộ, Trưởng ban", phone: "0908.261.275", unit: "BAN BỒI THƯỜNG GIẢI PHÓNG MẶT BẰNG QUẬN 10", category: "Hành chính sự nghiệp" },
+            { name: "LÊ THỊ MINH NGỌC", title: "Phó Bí thư Chi bộ, Phó Trưởng ban", phone: "0978.618.555", unit: "BAN BỒI THƯỜNG GIẢI PHÓNG MẶT BẰNG QUẬN 10", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN QUỐC HƯNG", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Bí thư Chi bộ, Đội trưởng", phone: "0909.334.575", unit: "ĐỘI QUẢN LÝ THỊ TRƯỜNG SỐ 10", category: "Hành chính sự nghiệp" },
+            { name: "PHAN VĂN NHỰT", title: "Phó Bí thư Chi bộ, Phó Đội trưởng", phone: "0903.640.078", unit: "ĐỘI QUẢN LÝ THỊ TRƯỜNG SỐ 10", category: "Hành chính sự nghiệp" },
+            { name: "NGUYỄN MINH TRUNG", title: "Chi ủy viên, Phó Đội trưởng", phone: "0913.665.766", unit: "ĐỘI QUẢN LÝ THỊ TRƯỜNG SỐ 10", category: "Hành chính sự nghiệp" },
+
+            // KHỐI NỘI CHÍNH
+            { name: "LÂM HÙNG TẤN", title: "Bí thư Đảng ủy, Chủ tịch HĐND phường, Bí thư Chi bộ Quân sự", phone: "0909.633.968", unit: "Ban Chỉ huy Quân sự Phường", category: "Nội chính" },
+            { name: "NGUYỄN ĐĂNG KHOA", title: "Ủy viên Ban Thường vụ Đảng ủy, Phó Bí thư Chi bộ, Chỉ huy trưởng", phone: "0982.982.185", unit: "Ban Chỉ huy Quân sự Phường", category: "Nội chính" },
+            { name: "NGUYỄN HỒ THẲNG CẢNH", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Chi ủy viên, Phó Chỉ huy trưởng", phone: "093.888.9689", unit: "Ban Chỉ huy Quân sự Phường", category: "Nội chính" },
+            { name: "NHỮ XUÂN TRƯỜNG", title: "Trợ lý Ban Chỉ huy Quân sự", phone: "0908.951.029", unit: "Ban Chỉ huy Quân sự Phường", category: "Nội chính" },
+            { name: "MAI TRỌNG HẠNH", title: "Ủy viên Ban Thường vụ Đảng ủy, Bí thư Đảng ủy, Trưởng Công an Phường", phone: "0908.872.778", unit: "Công an Phường", category: "Nội chính" },
+            { name: "NGUYỄN THANH HÀ", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Bí thư Đảng ủy, Phó Trưởng Công an Phường", phone: "0913.153.739", unit: "Công an Phường", category: "Nội chính" },
+            { name: "NGUYỄN TỪ THỨC", title: "Đảng ủy viên, Phó Trưởng Công an Phường", phone: "0986.977.086", unit: "Công an Phường", category: "Nội chính" },
+            { name: "ĐỖ HUY HOÀNG", title: "Đảng ủy viên, Phó Trưởng Công an Phường", phone: "0933.133.579", unit: "Công an Phường", category: "Nội chính" },
+            { name: "DƯƠNG THỊ KIM DUNG", title: "Đảng ủy viên, Phó Trưởng Công an Phường", phone: "0902.446.989", unit: "Công an Phường", category: "Nội chính" },
+            { name: "VÕ MINH TUẤN", title: "Đảng ủy viên, Phó Trưởng Công an Phường", phone: "0982.345.498", unit: "Công an Phường", category: "Nội chính" },
+
+            // KHỐI MẶT TRẬN TỔ QUỐC VÀ CÁC ĐOÀN THỂ
+            { name: "LÊ THỊ THU HỒNG", title: "Ủy viên Ban Thường vụ Đảng ủy, Chủ tịch UB MTTQ Việt Nam phường", phone: "0972.757.777", unit: "UB MTTQ Việt Nam Phường", category: "Đoàn thể" },
+            { name: "ĐẶNG TRỌNG SƠN", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch Thường trực, Chủ tịch Công đoàn phường", phone: "0907.475.757", unit: "UB MTTQ Việt Nam Phường", category: "Đoàn thể" },
+            { name: "NGUYỄN THỊ MỸ CHI", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch, Chủ tịch Hội Liên hiệp Phụ nữ phường", phone: "0987.996.209", unit: "UB MTTQ Việt Nam Phường", category: "Đoàn thể" },
+            { name: "BÙI HOÀNG HẢI", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch, Bí thư Đoàn TNCS Hồ Chí Minh phường", phone: "0937.107.589", unit: "UB MTTQ Việt Nam Phường", category: "Đoàn thể" },
+            { name: "PHÙNG VĂN MINH", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch, Chủ tịch Hội Cựu chiến binh phường", phone: "0342.699.162", unit: "UB MTTQ Việt Nam Phường", category: "Đoàn thể" },
+            { name: "BÙI HOÀNG HẢI", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch UB MTTQ Việt Nam phường, Bí thư Đoàn", phone: "0937.107.589", unit: "Đoàn TNCS Hồ Chí Minh Phường", category: "Đoàn thể" },
+            { name: "TRẦN NGUYỄN CẨM SA", title: "Phó Bí thư Đoàn", phone: "0909.615.417", unit: "Đoàn TNCS Hồ Chí Minh Phường", category: "Đoàn thể" },
+            { name: "NGUYỄN THỊ MỸ CHI", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch UB MTTQ Việt Nam phường, Chủ tịch Hội", phone: "0987.996.209", unit: "Hội Liên hiệp Phụ nữ Phường", category: "Đoàn thể" },
+            { name: "ĐẶNG THỊ NGUYỆT THÚY", title: "Phó Chủ tịch Hội", phone: "0903.776.343", unit: "Hội Liên hiệp Phụ nữ Phường", category: "Đoàn thể" },
+            { name: "PHẠM THỊ THẢO", title: "Phó Chủ tịch Hội", phone: "0909.574.265", unit: "Hội Liên hiệp Phụ nữ Phường", category: "Đoàn thể" },
+            { name: "ĐẶNG TRỌNG SƠN", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch Thường trực UB MTTQ Việt Nam phường, Chủ tịch Công đoàn", phone: "0907.475.757", unit: "Công đoàn Phường", category: "Đoàn thể" },
+            { name: "NGUYỄN THỊ KIM THỦY", title: "Phó Chủ tịch Công đoàn", phone: "0935.209.339", unit: "Công đoàn Phường", category: "Đoàn thể" },
+            { name: "PHÙNG VĂN MINH", title: "Ủy viên Ban Chấp hành Đảng bộ phường, Phó Chủ tịch UB MTTQ Việt Nam phường, Chủ tịch Hội", phone: "0342.699.162", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "NGUYỄN ĐỨC THUÂN", title: "Phó Chủ tịch Hội", phone: "0983.310.513", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "TRẦN TIẾN THỊNH", title: "Phó Chủ tịch Hội", phone: "0835.714.346", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "LƯƠNG MINH TUÂN", title: "Phó Chủ tịch Hội", phone: "0908.141.363", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "NGUYỄN VĂN SỰ", title: "Phó Chủ tịch Hội", phone: "0913.936.222", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "HỨA LÔ KIM LONG", title: "Phó Chủ tịch Hội", phone: "0933.226.326", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "PHAN BẢO NHÂN", title: "Phó Chủ tịch Hội", phone: "0974.390.015", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+            { name: "ĐỊNH XUÂN VĨNH PHÚC", title: "Phó Chủ tịch Hội", phone: "334.342.532", unit: "Hội Cựu chiến binh Phường", category: "Đoàn thể" },
+
+            // KHỐI CHI BỘ CƠ SỞ (Lấy mẫu một số Chi Bộ Khu Phố)
+            { name: "NGUYỄN VĂN SINH", title: "Bí thư Chi bộ Khu phố 1", phone: "0363.368.414", unit: "Chi bộ Khu phố 1", category: "Chi bộ Khu phố" },
+            { name: "DƯƠNG NGUYỄN NGỌC H", title: "Phó Bí thư Chi bộ Khu phố 1", phone: "0919.115.855", unit: "Chi bộ Khu phố 1", category: "Chi bộ Khu phố" },
+            { name: "LÊ THỊ HỒNG HOA", title: "Bí thư Chi bộ Khu phố 2", phone: "0909.135.276", unit: "Chi bộ Khu phố 2", category: "Chi bộ Khu phố" },
+            { name: "PHẠM THỊ BÍCH THỦY", title: "Phó Bí thư Chi bộ Khu phố 2", phone: "0908.237.456", unit: "Chi bộ Khu phố 2", category: "Chi bộ Khu phố" },
+            { name: "NGUYỄN VĂN SỬ", title: "Bí thư Chi bộ Khu phố 3", phone: "0913.936.222", unit: "Chi bộ Khu phố 3", category: "Chi bộ Khu phố" },
+            { name: "TRÂN VĂN LÀM", title: "Phó Bí thư Chi bộ Khu phố 3", phone: "0908.485.311", unit: "Chi bộ Khu phố 3", category: "Chi bộ Khu phố" },
+            { name: "TRƯƠNG VĂN NÔ", title: "Bí thư Chi bộ Khu phố 4", phone: "0908.537.789", unit: "Chi bộ Khu phố 4", category: "Chi bộ Khu phố" },
+            { name: "PHẠM TRƯỜNG HẢI", title: "Phó Bí thư Chi bộ Khu phố 4", phone: "0907.200.582", unit: "Chi bộ Khu phố 4", category: "Chi bộ Khu phố" },
+            // ... (Thêm các Khu phố khác nếu cần, ở đây tôi chỉ lấy 4 khu phố mẫu)
+        ];
+
+        // Map data to standardize category names for display
+        const contacts = rawData.map(c => ({
+            ...c,
+            searchable: `${c.name} ${c.title} ${c.unit}`.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        }));
+
+        // Define main categories and their display names
+        const categories = {
+            "Ban Thường vụ": "Ban Thường vụ",
+            "Đảng ủy Phường": "Đảng ủy (Các Ban/VP/UBKT)",
+            "Hành chính sự nghiệp": "Hành chính & Sự nghiệp",
+            "Nội chính": "Nội chính (Công an/Quân sự)",
+            "Đoàn thể": "Mặt trận & Đoàn thể",
+            "Chi bộ Khu phố": "Chi bộ Khu phố"
+        };
+        let currentCategory = "Ban Thường vụ";
+
+
+        // --- 2. DOM MANIPULATION & RENDERING ---
+
+        /**
+         * Renders the tab navigation buttons.
+         */
+        function renderTabs() {
+            const tabNav = document.getElementById('tab-nav');
+            tabNav.innerHTML = '';
+            
+            Object.keys(categories).forEach(key => {
+                const isActive = key === currentCategory;
+                const button = document.createElement('button');
+                button.textContent = categories[key];
+                button.className = `px-3 py-2 text-sm font-medium rounded-lg transition duration-150 whitespace-nowrap ${
+                    isActive ? 'bg-blue-600 text-white shadow-md' : 'text-gray-700 hover:bg-gray-100'
+                }`;
+                button.onclick = () => {
+                    currentCategory = key;
+                    renderContacts(currentCategory);
+                    renderTabs(); // Re-render to update active state
+                };
+                tabNav.appendChild(button);
+            });
+        }
+
+
+        /**
+         * Renders the contact list based on the current category and search filter.
+         * @param {string} category - The active category key.
+         * @param {string} filterText - The search term (already normalized).
+         */
+        function renderContacts(category, filterText = '') {
+            const listElement = document.getElementById('contact-list');
+            const noResultsElement = document.getElementById('no-results');
+            listElement.innerHTML = '';
+            noResultsElement.classList.add('hidden');
+
+            const filteredContacts = contacts.filter(contact => {
+                const categoryMatch = category === 'all' || contact.category === category;
+                const searchMatch = !filterText || contact.searchable.includes(filterText);
+                return categoryMatch && searchMatch;
+            });
+
+            if (filteredContacts.length === 0) {
+                noResultsElement.classList.remove('hidden');
+                return;
+            }
+
+            // Group contacts by Unit within the category
+            const groupedContacts = filteredContacts.reduce((acc, contact) => {
+                const unitKey = contact.unit;
+                if (!acc[unitKey]) {
+                    acc[unitKey] = [];
+                }
+                acc[unitKey].push(contact);
+                return acc;
+            }, {});
+
+            for (const unit in groupedContacts) {
+                // Unit Heading
+                const unitHeader = document.createElement('div');
+                unitHeader.className = "mt-6 mb-3 border-b-2 border-blue-200 pb-1";
+                unitHeader.innerHTML = `<h2 class="text-xl font-bold text-blue-700">${unit}</h2>`;
+                listElement.appendChild(unitHeader);
+
+                // Contacts for this Unit
+                groupedContacts[unit].forEach(contact => {
+                    const contactCard = document.createElement('div');
+                    contactCard.className = "bg-white border border-gray-200 p-4 rounded-lg shadow-sm hover:shadow-md transition duration-150 flex flex-col sm:flex-row justify-between items-start sm:items-center";
+
+                    // Left Block (Info)
+                    const infoBlock = document.createElement('div');
+                    infoBlock.className = "mb-2 sm:mb-0 sm:pr-4 w-full sm:w-2/3";
+                    infoBlock.innerHTML = `
+                        <p class="font-bold text-gray-900 text-base sm:text-lg">${contact.name}</p>
+                        <p class="text-sm text-gray-600">${contact.title}</p>
+                    `;
+                    contactCard.appendChild(infoBlock);
+
+                    // Right Block (Phone/Action)
+                    const phoneBlock = document.createElement('div');
+                    phoneBlock.className = "flex items-center space-x-3 text-right w-full sm:w-1/3 justify-start sm:justify-end";
+
+                    // Clean phone number for linking
+                    const cleanPhone = contact.phone.replace(/[^0-9+]/g, '');
+
+                    phoneBlock.innerHTML = `
+                        <a href="tel:${cleanPhone}" class="text-lg font-mono font-semibold text-blue-600 hover:text-blue-800 transition duration-150">
+                            ${contact.phone}
+                        </a>
+                        <a href="tel:${cleanPhone}" title="Gọi điện cho ${contact.name}"
+                           class="sm:hidden p-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition duration-150 flex-shrink-0">
+                            <!-- Phone Icon from Lucide-react equivalent -->
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                            </svg>
+                        </a>
+                    `;
+
+                    contactCard.appendChild(phoneBlock);
+                    listElement.appendChild(contactCard);
+                });
+            }
+        }
+
+
+        // --- 3. FILTER LOGIC ---
+
+        /**
+         * Filters the contacts list based on the search input, regardless of the active tab.
+         */
+        function filterContacts() {
+            const input = document.getElementById('search-input').value;
+            const normalizedInput = input.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+            
+            // Render all contacts that match the search, overriding category display
+            if (normalizedInput.length > 0) {
+                renderContacts('all', normalizedInput);
+                // Hide tabs when searching
+                document.getElementById('tab-nav').classList.add('hidden');
+            } else {
+                // If search is empty, go back to the current category view
+                document.getElementById('tab-nav').classList.remove('hidden');
+                renderContacts(currentCategory);
+            }
+        }
+
+
+        // --- 4. INITIALIZATION ---
+        
+        // Use default category 'Ban Thường vụ' on load
+        currentCategory = 'Ban Thường vụ';
+
+        window.onload = () => {
+            // Remove loading indicator
+            document.getElementById('loading-indicator').style.display = 'none';
+            // Initial render
+            renderTabs();
+            renderContacts(currentCategory);
+        };
+
+    </script>
+</body>
+</html>
